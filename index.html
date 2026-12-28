@@ -1518,16 +1518,13 @@ gambar();
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const baca=()=>{try{return JSON.parse(localStorage.getItem('kk:akun'))||{}}catch(e){return {}}};
-const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-async function acak(pass,salt){
-  const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(pass),'PBKDF2',false,['deriveBits']);
-  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode(salt),iterations:100000},k,256));
+const API='https://kkvbykzhtdrymjubmmxk.supabase.co/rest/v1/rpc/',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrdmJ5a3podGRyeW1qdWJtbXhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0NDM2MTcsImV4cCI6MjExNDAxOTYxN30.x5zgyER9O8YHh6P59Pqma4VxT1__ZoS-4KvqverA5ow';
+async function rpc(fn,body){
+  const r=await fetch(API+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error('rpc '+r.status);
+  return r.json();
 }
-window.kkCek=async(nama,pass)=>{
-  const a=baca()['@'+nama.trim().toLowerCase()];
-  return a&&await acak(pass,a.salt)===a.hash?a.nama:null;
-};
+window.kkCek=(nama,pass)=>rpc('check_account',{p_name:nama,p_pass:pass});
 function tampil(){
   let n='';try{n=localStorage.getItem('kk:masuk')||''}catch(e){}
   $('pfluar').hidden=!!n;$('pfdalam').hidden=!n;$('pfaku').textContent=n;
@@ -1535,17 +1532,19 @@ function tampil(){
 async function proses(baru){
   const nama=$('pfnama').value.trim(),pass=$('pfpass').value,say=t=>$('pfmsg').textContent=t;
   if(!nama||!pass)return say('Isi nama dan password.');
+  if(baru&&pass.length<6)return say('Password minimal 6 karakter.');
+  say('Memproses...');
   try{
     let masuk;
     if(baru){
-      if(pass.length<6)return say('Password minimal 6 karakter.');
-      const salt=hex(crypto.getRandomValues(new Uint8Array(16))),hash=await acak(pass,salt),semua=baca(),k='@'+nama.toLowerCase();
-      if(semua[k])return say('Nama sudah dipakai. Pilih nama lain atau tekan Masuk.');
-      semua[k]={nama,salt,hash};localStorage.setItem('kk:akun',JSON.stringify(semua));masuk=nama;
+      const h=await rpc('register_account',{p_name:nama,p_pass:pass});
+      if(h==='taken')return say('Nama sudah dipakai. Pilih nama lain atau tekan Masuk.');
+      if(h!=='ok')return say('Nama atau password tidak valid.');
+      masuk=nama;
     }else masuk=await window.kkCek(nama,pass);
     if(!masuk)return say('Nama atau password salah.');
     localStorage.setItem('kk:masuk',masuk);$('pfpass').value='';say(baru?'Akun dibuat.':'Berhasil masuk.');tampil();
-  }catch(e){say('Akun tidak bisa diproses di browser ini. Coba buka lewat Chrome.')}
+  }catch(e){say('Tidak bisa terhubung ke server. Periksa internet lalu coba lagi.')}
 }
 $('pfmasuk').onclick=()=>proses(false);
 $('pfdaftar').onclick=()=>proses(true);
