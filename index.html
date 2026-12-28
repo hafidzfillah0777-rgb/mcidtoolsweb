@@ -106,21 +106,37 @@ body:has(#ngobrol.on) #bottom{display:none}
 @keyframes putar{to{transform:rotate(360deg)}}
 main:has(#galery.on){padding:8px 8px 0}
 #galeri{display:block;width:100%;height:calc(100vh - 180px);height:calc(100dvh - 180px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));min-height:360px;border:1px solid var(--line);border-radius:20px;background:var(--bg)}
+#hdcmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
+#hdcmp img,#hdcmp video{width:100%;height:240px;object-fit:contain;background:#000;display:block;aspect-ratio:auto}
+#hdbig{width:96%;max-width:96%;text-align:center}
+#hdbig img,#hdbig video{max-width:100%;max-height:75vh;margin:0 auto 10px;display:block}
+.tb{border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:12px;background:var(--bg)}
+.tb img{width:100%;height:240px;object-fit:contain;background:#fff;border-radius:12px}
+.tb b.rp{display:block;font-size:1.6rem}
+.tb progress{width:100%;height:12px;accent-color:#73d1ff}
+#tabungan>p a{color:var(--leaf)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
 </head>
 <body>
 <div class="blob" style="width:220px;height:220px;top:12%;right:-60px;--s:-.45;--r:15deg"></div><div class="blob" style="width:140px;height:140px;top:55%;left:-40px;--s:-.2;--r:-30deg"></div><div class="blob" style="width:90px;height:90px;top:90%;right:25%;--s:-.7;--r:60deg"></div>
 <header><button id="open" aria-label="Buka menu">☰</button><b>Komunitas Kita</b></header>
-<div id="drawer"><nav data-lenis-prevent><div class="top"><span class="logo">KK</span><div><b>Komunitas Kita</b><small>Grup komunitas</small></div><button id="shut" aria-label="Tutup menu">✕</button></div><div class="seg"><button id="ml">☀️ Terang</button><button id="md">🌙 Gelap</button></div><small>Menu</small><a href="#beranda"><i>🏠</i>Beranda</a><a href="#galery"><i>🖼️</i>Galery</a><a href="#tools"><i>🧰</i>Tools</a><a href="#ngobrol"><i>💬</i>Ngobrol</a><a href="#tentang"><i>👤</i>Tentang</a><hr><a href="#tools"><i>🔗</i>Foto jadi link</a><a href="#tools"><i>📤</i>Upload file</a></nav></div>
+<div id="drawer"><nav data-lenis-prevent><div class="top"><span class="logo">KK</span><div><b>Komunitas Kita</b><small>Grup komunitas</small></div><button id="shut" aria-label="Tutup menu">✕</button></div><div class="seg"><button id="ml">☀️ Terang</button><button id="md">🌙 Gelap</button></div><small>Menu</small><a href="#beranda"><i>🏠</i>Beranda</a><a href="#galery"><i>🖼️</i>Galery</a><a href="#tools"><i>🧰</i>Tools</a><a href="#ngobrol"><i>💬</i>Ngobrol</a><a href="#profil"><i>👤</i>Profil</a><hr><a href="#tabungan"><i>💰</i>Tabungan Ku</a><a href="#tools"><i>🔗</i>Foto jadi link</a><a href="#tools"><i>📤</i>Upload file</a></nav></div>
 <main>
-<section id="beranda"><div class="hero"><h1>Tumbuh bareng, ngobrol bareng.</h1><p>Tempat kumpul grup kita. Ngobrol dan pakai alat-alat praktis di satu tempat.</p><p><a href="#ngobrol"><button class="main">Mulai ngobrol</button></a></p></div><div id="alat"><h2>🧰 Tools</h2><article class="alat" style="--c:#4fc3f7" data-hias="✦ 🖼️ ✦"><span class="ikon" aria-hidden="true">🔗</span><h3>Foto jadi link</h3><p class="info">Pilih foto, lalu salin link-nya.</p><button class="main" id="tl">Pilih foto</button><input type="file" id="pl" accept="image/*" hidden><p id="tmsg" role="status"></p><div id="out" hidden><input id="link" readonly aria-label="Link foto"><button id="copy">Salin link</button></div></article>
+<section id="beranda"><div class="hero"><h1>Tumbuh bareng, ngobrol bareng.</h1><p>Tempat kumpul grup kita. Ngobrol dan pakai alat-alat praktis di satu tempat.</p><p><a href="#ngobrol"><button class="main">Mulai ngobrol</button></a></p></div><div id="alat"><h2>🧰 Tools</h2><article class="alat" style="--c:#73d1ff" data-hias="✦ Rp ✦"><span class="ikon" aria-hidden="true">💰</span><h3>Tabungan Ku</h3><p class="info">Catat tabungan untuk barang impianmu.</p><a href="#tabungan"><button class="main" tabindex="-1">Buka Tabungan Ku</button></a></article>
+<article class="alat" style="--c:#4fc3f7" data-hias="✦ 🖼️ ✦"><span class="ikon" aria-hidden="true">🔗</span><h3>Foto jadi link</h3><p class="info">Pilih foto, lalu salin link-nya.</p><button class="main" id="tl">Pilih foto</button><input type="file" id="pl" accept="image/*" hidden><p id="tmsg" role="status"></p><div id="out" hidden><input id="link" readonly aria-label="Link foto"><button id="copy">Salin link</button></div></article>
 <article class="alat" style="--c:#ffb74d" data-hias="⬆ 📁 ⬆"><span class="ikon" aria-hidden="true">📤</span><h3>Upload file</h3><p class="info">Simpan file agar bisa diunduh lagi.</p><button class="main" id="tf">Pilih file</button><input type="file" id="pf" hidden><p id="tmsg2" role="status"></p><div id="files"></div></article>
 <article class="alat" style="--c:#b39ddb" data-hias="▦ ▩ ▦"><span class="ikon" aria-hidden="true">🔳</span><h3>Link jadi QR code</h3><p class="info">Ubah link apa saja menjadi QR.</p><input class="tin" id="qrin" type="url" placeholder="Tempel link di sini" aria-label="Link untuk QR code"><button class="main" id="qrgo">Buat QR</button><p id="qrmsg" role="status"></p><img id="qr" alt="QR code" hidden><button id="qrsave" hidden>Unduh QR</button></article>
-<article class="alat" style="--c:#ff7b9c" data-hias="♪ ▶ ♫"><span class="ikon" aria-hidden="true">🎬</span><h3>Unduh video TikTok</h3><p class="info">Tempel link videonya di bawah.</p><input class="tin" id="vin" type="url" placeholder="Tempel link video TikTok" aria-label="Link video TikTok"><button class="main" id="vgo">Ambil video</button><p id="vmsg" role="status"></p><div id="vres" hidden><video id="vid" controls playsinline></video><button class="main" id="vsave">Unduh video</button></div><p><small>Lewat layanan pihak ketiga (tikwm.com). Unduh hanya video milik sendiri atau yang sudah diizinkan pembuatnya.</small></p></article></div></section>
+<article class="alat" style="--c:#ff7b9c" data-hias="♪ ▶ ♫"><span class="ikon" aria-hidden="true">🎬</span><h3>Unduh video TikTok</h3><p class="info">Tempel link videonya di bawah.</p><input class="tin" id="vin" type="url" placeholder="Tempel link video TikTok" aria-label="Link video TikTok"><button class="main" id="vgo">Ambil video</button><p id="vmsg" role="status"></p><div id="vres" hidden><video id="vid" controls playsinline></video><button class="main" id="vsave">Unduh video</button></div><p><small>Lewat layanan pihak ketiga (tikwm.com). Unduh hanya video milik sendiri atau yang sudah diizinkan pembuatnya.</small></p></article>
+<article class="alat" style="--c:#8ee6a0" data-hias="✦ HD ✦"><span class="ikon" aria-hidden="true">✨</span><h3>HD-kan foto dan video</h3><p class="info">Perbesar resolusi ke 1080p atau 2K langsung di perangkatmu.</p><input class="tin" id="hdin" type="file" accept="image/*,video/*" aria-label="Pilih foto atau video"><select class="tin" id="hdres" aria-label="Resolusi"><option value="1920">1080p (Full HD)</option><option value="2560">2K (1440p)</option></select><button class="main" id="hdgo">HD-kan</button><div id="hdcmp"><figure id="hdb" hidden><figcaption><b>Sebelum</b> <span></span><div><button>Buka</button></div></figcaption></figure><figure id="hda" hidden><figcaption><b>Sesudah</b> <span></span><div><button>Buka</button></div></figcaption></figure></div><p id="hdmsg" role="status"></p><canvas id="hdc" style="max-width:100%;max-height:50vh;border-radius:12px" hidden></canvas><p><a id="hdsave" class="main" hidden><button class="main">Unduh hasil</button></a></p><p><small>Ukuran diperbesar dan dipertajam, tetapi detail yang tidak ada di file asli tidak bisa dikembalikan. Video diproses selama durasinya, jadi biarkan halaman ini tetap terbuka.</small></p></article>
+<article class="alat" style="--c:#ffd54f" data-hias="✂ ↻ ✂"><span class="ikon" aria-hidden="true">✂️</span><h3>Potong dan putar foto</h3><p class="info">Pilih ukuran, geser foto untuk mengatur posisi, lalu unduh.</p><input class="tin" id="ptin" type="file" accept="image/*" aria-label="Pilih foto untuk dipotong"><p id="ptmsg" role="status"></p><div id="ptbox" hidden><select class="tin" id="ptrasio" aria-label="Ukuran potongan"><option value="0">Ukuran asli</option><option value="1">Foto profil (1:1)</option><option value="0.5625">Story (9:16)</option><option value="0.8">Postingan (4:5)</option><option value="1.7778">Lanskap (16:9)</option></select><canvas id="ptc" data-lenis-prevent style="display:block;max-width:100%;max-height:55vh;margin:0 auto 10px;touch-action:none;cursor:move;border-radius:12px"></canvas><label>Perbesar <input id="ptzoom" type="range" min="1" max="4" step="0.01" value="1" style="width:100%"></label><div class="row"><button id="ptkiri">↺ Putar kiri</button><button id="ptkanan">↻ Putar kanan</button><button id="ptulang">Atur ulang</button><button class="main" id="ptsave">Unduh foto</button></div></div></article></div></section>
 <section id="galery-lama" hidden><h1>Galery</h1>
 <button class="main" id="add" hidden>Tambah foto</button><input type="file" id="file" accept="image/*" multiple hidden>
 <p id="msg" role="status">Memuat galeri…</p><input id="q" type="search" placeholder="Cari nama foto" aria-label="Cari nama foto"><p id="none" hidden>Tidak ada foto dengan nama itu.</p><div id="grid"></div></section>
+<section id="tabungan"><p><a href="#tools">← Kembali</a></p><article class="alat" style="--c:#73d1ff" data-hias="✦ Rp ✦"><span class="ikon" aria-hidden="true">💰</span><h3>Tabungan Ku</h3><p class="info">Pasang foto barang impianmu dan catat tabungannya.</p>
+<div id="tblist"></div><button class="main" id="tbbaru">+ Target baru</button><p id="tbmsg" role="status"></p>
+<dialog id="tbform" data-lenis-prevent><h3 id="tbjudul"></h3><input id="tbnama" placeholder="Nama barang, contoh: Beli HP" aria-label="Nama barang"><label>Foto barang<input id="tbfoto" type="file" accept="image/*"></label><input id="tbharga" inputmode="numeric" placeholder="Harga target (Rp)" aria-label="Harga target"><input id="tbhari" inputmode="numeric" placeholder="Rencana nabung per hari (Rp)" aria-label="Tabungan per hari"><p id="tberr" role="alert"></p><div class="row"><button id="tbbatal">Batal</button><button class="main" id="tbsimpan">Simpan</button></div></dialog>
+<dialog id="tbcatat" data-lenis-prevent><h3>Catat tabungan</h3><select id="tbjenis" aria-label="Jenis"><option value="1">+ Tambah</option><option value="-1">− Kurangi</option></select><input id="tbnom" inputmode="numeric" placeholder="Nominal (Rp)" aria-label="Nominal"><div class="row" id="tbcepat"></div><input id="tbket" placeholder="Keterangan" aria-label="Keterangan"><p id="tberr2" role="alert"></p><div class="row"><button id="tbbatal2">Batal</button><button class="main" id="tbok">Simpan</button></div></dialog></article></section>
 <section id="ngobrol"><iframe id="chat" title="Ngobrol" srcdoc="&lt;!DOCTYPE html&gt;
 &lt;html lang=&quot;id&quot;&gt;
 &lt;head&gt;
@@ -218,6 +234,9 @@ button:active{transform:scale(.92)}
     &lt;h1&gt;Ngobrol&lt;/h1&gt;
     &lt;p class=&quot;sub&quot;&gt;Mengobrol antar-tab di browser ini&lt;/p&gt;
     &lt;input id=&quot;name&quot; autocomplete=&quot;off&quot; placeholder=&quot;Masukkan nama kamu&quot; maxlength=&quot;24&quot; required&gt;
+    &lt;input id=&quot;pass&quot; type=&quot;password&quot; autocomplete=&quot;current-password&quot; placeholder=&quot;Password&quot; aria-label=&quot;Password&quot;&gt;
+    &lt;p id=&quot;lerr&quot; role=&quot;alert&quot;&gt;&lt;/p&gt;
+    &lt;p class=&quot;sub&quot;&gt;Belum punya akun? &lt;a href=&quot;#&quot; id=&quot;daftar&quot; style=&quot;color:inherit&quot;&gt;Buat di Profil&lt;/a&gt;&lt;/p&gt;
     &lt;div id=&quot;chips&quot; class=&quot;chips&quot;&gt;&lt;/div&gt;
     &lt;button type=&quot;button&quot; id=&quot;enterBtn&quot; class=&quot;primary&quot;&gt;Masuk&lt;/button&gt;
   &lt;/div&gt;
@@ -436,9 +455,17 @@ setInterval(() =&gt; {
 }, 3000);
 
 // ---------- Interaksi ----------
-$(&#x27;enterBtn&#x27;).onclick = () =&gt; {
-  me = $(&#x27;name&#x27;).value.trim();
-  if (!me) return;
+$(&#x27;daftar&#x27;).onclick = e =&gt; { e.preventDefault(); parent.location.hash = &#x27;profil&#x27;; };
+addEventListener(&#x27;storage&#x27;, e =&gt; { if (e.key === &#x27;kk:masuk&#x27;) { leave(); $(&#x27;pass&#x27;).value = &#x27;&#x27;; $(&#x27;name&#x27;).value = e.newValue || &#x27;&#x27;; } });
+try { $(&#x27;name&#x27;).value = localStorage.getItem(&#x27;kk:masuk&#x27;) || &#x27;&#x27;; } catch (e) {}
+$(&#x27;enterBtn&#x27;).onclick = async () =&gt; {
+  if (joined) return;
+  let nama = null;
+  try { nama = await parent.kkCek($(&#x27;name&#x27;).value, $(&#x27;pass&#x27;).value); } catch (e) {}
+  if (!nama) return $(&#x27;lerr&#x27;).textContent = &#x27;Nama atau password salah.&#x27;;
+  if (joined) return;
+  me = nama;
+  $(&#x27;pass&#x27;).value = $(&#x27;lerr&#x27;).textContent = &#x27;&#x27;;
   joined = true;
   $(&#x27;login&#x27;).classList.add(&#x27;hidden&#x27;);
   $(&#x27;app&#x27;).classList.remove(&#x27;hidden&#x27;);
@@ -462,7 +489,7 @@ $(&#x27;text&#x27;).oninput = () =&gt; {
   typingTimer = setTimeout(() =&gt; sendTyping(false), 1500);
 };
 $(&#x27;leave&#x27;).onclick = leave;
-for (const [input, button] of [[&#x27;name&#x27;, &#x27;enterBtn&#x27;], [&#x27;text&#x27;, &#x27;sendBtn&#x27;]]) {
+for (const [input, button] of [[&#x27;name&#x27;, &#x27;enterBtn&#x27;], [&#x27;pass&#x27;, &#x27;enterBtn&#x27;], [&#x27;text&#x27;, &#x27;sendBtn&#x27;]]) {
   $(input).onkeydown = e =&gt; { if (e.key === &#x27;Enter&#x27; &amp;&amp; !e.isComposing) { e.preventDefault(); $(button).onclick(); } };
 }
 $(&#x27;cancel&#x27;).onclick = () =&gt; setReply(null);
@@ -533,7 +560,7 @@ try {
 &lt;/body&gt;
 &lt;/html&gt;
 "></iframe></section>
-<section id="galery"><iframe id="galeri" title="Galery" srcdoc="&lt;!DOCTYPE html&gt;
+<section id="galery"><iframe allow="fullscreen" allowfullscreen id="galeri" title="Galery" srcdoc="&lt;!DOCTYPE html&gt;
 &lt;html lang=&quot;id&quot;&gt;
 &lt;head&gt;
 &lt;meta charset=&quot;UTF-8&quot;&gt;
@@ -593,6 +620,13 @@ input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid 
 :root[data-mode=&quot;light&quot;]{--bg:#f2faf4;--card:#ddf2e3;--line:#9fd1ae;--text:#0e2a1a;--dim:#44644f}
 :root[data-mode=&quot;light&quot;] .site-header{background:#cfeada}
 :root[data-mode=&quot;light&quot;] .ghost{color:var(--text)}
+.modal-image img{cursor:zoom-in}
+.viewer{position:fixed;inset:0;z-index:15;background:#000;display:flex;flex-direction:column}
+.stage{flex:1;min-height:0;overflow:auto;display:flex}
+.stage img{margin:auto;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in}
+.stage.big img{max-width:none;max-height:none;cursor:zoom-out}
+.vbar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:8px}
+.vbar .btn{background:#173c28;text-decoration:none}
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -613,6 +647,8 @@ input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid 
 &lt;main class=&quot;container&quot;&gt;
   &lt;section class=&quot;card upload-card reveal&quot;&gt;
     &lt;h2&gt;Unggah Foto Baru&lt;/h2&gt;
+    &lt;p&gt;&lt;button type=&quot;button&quot; class=&quot;btn primary&quot; id=&quot;quick&quot;&gt;🖼️ Buka galeri HP&lt;/button&gt;&lt;/p&gt;
+    &lt;input type=&quot;file&quot; id=&quot;quickInput&quot; accept=&quot;image/*&quot; multiple hidden&gt;
     &lt;div id=&quot;uploadForm&quot;&gt;
       &lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;name&quot;&gt;Nama Foto&lt;/label&gt;&lt;input type=&quot;text&quot; id=&quot;name&quot; placeholder=&quot;Contoh: Matahari Terbenam di Bali&quot;&gt;&lt;/div&gt;
       &lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;uploader&quot;&gt;Nama Pengunggah&lt;/label&gt;&lt;input type=&quot;text&quot; id=&quot;uploader&quot; placeholder=&quot;Nama kamu (opsional)&quot;&gt;&lt;/div&gt;
@@ -644,6 +680,7 @@ input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid 
     &lt;div class=&quot;modal-body&quot;&gt;
       &lt;div class=&quot;modal-image&quot;&gt;&lt;img id=&quot;modalImg&quot; alt=&quot;&quot;&gt;&lt;/div&gt;
       &lt;div class=&quot;modal-info&quot;&gt;
+        &lt;div class=&quot;modal-actions&quot;&gt;&lt;button class=&quot;btn primary&quot; id=&quot;openPhoto&quot;&gt;🔍 Buka Foto&lt;/button&gt;&lt;/div&gt;
         &lt;div id=&quot;modalEdit&quot;&gt;
           &lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;editName&quot;&gt;Nama Foto&lt;/label&gt;&lt;input type=&quot;text&quot; id=&quot;editName&quot;&gt;&lt;/div&gt;
           &lt;div class=&quot;field&quot;&gt;&lt;label for=&quot;editUploader&quot;&gt;Pengunggah&lt;/label&gt;&lt;input type=&quot;text&quot; id=&quot;editUploader&quot;&gt;&lt;/div&gt;
@@ -663,6 +700,18 @@ input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid 
         &lt;/div&gt;
       &lt;/div&gt;
     &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;viewer&quot; id=&quot;viewer&quot; hidden role=&quot;dialog&quot; aria-label=&quot;Lihat foto&quot;&gt;
+  &lt;div class=&quot;stage&quot; id=&quot;stage&quot;&gt;&lt;img id=&quot;vImg&quot; alt=&quot;&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;vbar&quot;&gt;
+    &lt;button class=&quot;btn&quot; id=&quot;vPrev&quot; aria-label=&quot;Foto sebelumnya&quot;&gt;‹&lt;/button&gt;
+    &lt;button class=&quot;btn&quot; id=&quot;vZoom&quot;&gt;Perbesar&lt;/button&gt;
+    &lt;button class=&quot;btn&quot; id=&quot;vFull&quot;&gt;Layar penuh&lt;/button&gt;
+    &lt;a class=&quot;btn&quot; id=&quot;vDown&quot;&gt;Unduh&lt;/a&gt;
+    &lt;button class=&quot;btn&quot; id=&quot;vNext&quot; aria-label=&quot;Foto berikutnya&quot;&gt;›&lt;/button&gt;
+    &lt;button class=&quot;btn danger&quot; id=&quot;vClose&quot;&gt;Tutup&lt;/button&gt;
   &lt;/div&gt;
 &lt;/div&gt;
 
@@ -724,7 +773,7 @@ function shrink(f) {
   return new Promise((ok, no) =&gt; {
     const img = new Image(), url = URL.createObjectURL(f);
     img.onload = () =&gt; {
-      const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = el(&#x27;canvas&#x27;);
+      const k = Math.min(1, 2560 / Math.max(img.width, img.height)), c = el(&#x27;canvas&#x27;);
       c.width = img.width * k;
       c.height = img.height * k;
       const x = c.getContext(&#x27;2d&#x27;);
@@ -732,7 +781,7 @@ function shrink(f) {
       x.fillRect(0, 0, c.width, c.height);
       x.drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
-      ok(c.toDataURL(&#x27;image/jpeg&#x27;, .85));
+      ok(c.toDataURL(&#x27;image/jpeg&#x27;, .92));
     };
     img.onerror = no;
     img.src = url;
@@ -794,7 +843,40 @@ function open(p) {
 const close = () =&gt; $(&#x27;modal&#x27;).hidden = true;
 $(&#x27;modalClose&#x27;).onclick = close;
 $(&#x27;modal&#x27;).onclick = e =&gt; { if (e.target === $(&#x27;modal&#x27;)) close(); };
-addEventListener(&#x27;keydown&#x27;, e =&gt; { if (e.key === &#x27;Escape&#x27;) close(); });
+function show(p) {
+  current = p;
+  $(&#x27;vImg&#x27;).src = $(&#x27;vDown&#x27;).href = p.data;
+  $(&#x27;vImg&#x27;).alt = p.name;
+  $(&#x27;vDown&#x27;).download = p.name + &#x27;.jpg&#x27;;
+  $(&#x27;stage&#x27;).classList.remove(&#x27;big&#x27;);
+  $(&#x27;vZoom&#x27;).textContent = &#x27;Perbesar&#x27;;
+}
+function move(n) {
+  const q = $(&#x27;searchInput&#x27;).value.trim().toLowerCase();
+  const list = photos.filter(p =&gt; (p.name + &#x27; &#x27; + p.uploader).toLowerCase().includes(q));
+  if (list.length) show(list[(list.indexOf(current) + n + list.length) % list.length]);
+}
+function shut() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  $(&#x27;viewer&#x27;).hidden = true;
+  open(current);
+}
+$(&#x27;openPhoto&#x27;).onclick = $(&#x27;modalImg&#x27;).onclick = () =&gt; { show(current); $(&#x27;viewer&#x27;).hidden = false; };
+$(&#x27;vPrev&#x27;).onclick = () =&gt; move(-1);
+$(&#x27;vNext&#x27;).onclick = () =&gt; move(1);
+$(&#x27;vClose&#x27;).onclick = shut;
+$(&#x27;vZoom&#x27;).onclick = $(&#x27;vImg&#x27;).onclick = () =&gt; $(&#x27;vZoom&#x27;).textContent = $(&#x27;stage&#x27;).classList.toggle(&#x27;big&#x27;) ? &#x27;Perkecil&#x27; : &#x27;Perbesar&#x27;;
+$(&#x27;vFull&#x27;).onclick = () =&gt; {
+  if (document.fullscreenElement) return document.exitFullscreen();
+  if (!$(&#x27;viewer&#x27;).requestFullscreen) return toast(&#x27;Layar penuh tidak didukung di perangkat ini.&#x27;);
+  $(&#x27;viewer&#x27;).requestFullscreen().catch(() =&gt; toast(&#x27;Layar penuh tidak tersedia.&#x27;));
+};
+addEventListener(&#x27;keydown&#x27;, e =&gt; {
+  if ($(&#x27;viewer&#x27;).hidden) { if (e.key === &#x27;Escape&#x27;) close(); return; }
+  if (e.key === &#x27;Escape&#x27;) shut();
+  if (e.key === &#x27;ArrowLeft&#x27;) move(-1);
+  if (e.key === &#x27;ArrowRight&#x27;) move(1);
+});
 $(&#x27;saveEdit&#x27;).onclick = async () =&gt; {
   current.name = $(&#x27;editName&#x27;).value.trim() || &#x27;Tanpa nama&#x27;;
   current.uploader = $(&#x27;editUploader&#x27;).value.trim() || &#x27;Anonim&#x27;;
@@ -817,6 +899,24 @@ $(&#x27;sendComment&#x27;).onclick = async () =&gt; {
   current.comments.push({ author: $(&#x27;commentAuthor&#x27;).value.trim() || &#x27;Anonim&#x27;, text });
   try { await save(current); $(&#x27;commentText&#x27;).value = &#x27;&#x27;; drawComments(); render(); }
   catch (e) { current.comments.pop(); toast(&#x27;Komentar gagal disimpan.&#x27;); }
+};
+$(&#x27;quick&#x27;).onclick = () =&gt; $(&#x27;quickInput&#x27;).click();
+$(&#x27;quickInput&#x27;).onchange = async () =&gt; {
+  const files = [...$(&#x27;quickInput&#x27;).files];
+  let n = 0;
+  $(&#x27;quick&#x27;).disabled = true;
+  for (const f of files) {
+    try {
+      const p = { id: Date.now() + &#x27;-&#x27; + Math.random().toString(36).slice(2, 7), name: f.name.replace(/\.[^.]+$/, &#x27;&#x27;), uploader: $(&#x27;uploader&#x27;).value.trim() || &#x27;Anonim&#x27;, data: await shrink(f), comments: [] };
+      await save(p);
+      photos.unshift(p);
+      n++;
+    } catch (e) {}
+  }
+  $(&#x27;quickInput&#x27;).value = &#x27;&#x27;;
+  $(&#x27;quick&#x27;).disabled = false;
+  render();
+  if (files.length) toast(n + &#x27; dari &#x27; + files.length + &#x27; foto diunggah.&#x27;);
 };
 $(&#x27;searchInput&#x27;).oninput = render;
 $(&#x27;clearSearch&#x27;).onclick = () =&gt; { $(&#x27;searchInput&#x27;).value = &#x27;&#x27;; render(); };
@@ -851,9 +951,13 @@ try {
 &lt;/body&gt;
 &lt;/html&gt;
 "></iframe></section>
-<section id="tentang"><h1>Tentang</h1><p>Grup komunitas untuk berbagi kegiatan dan dokumentasi. Jaga kesopanan, dan unggah hanya foto yang sudah diizinkan orang di dalamnya.</p></section>
+<section id="profil"><h1>Profil</h1>
+<div id="pfluar"><input class="tin" id="pfnama" maxlength="24" autocomplete="username" placeholder="Nama" aria-label="Nama"><input class="tin" id="pfpass" type="password" autocomplete="current-password" placeholder="Password (minimal 6 karakter)" aria-label="Password"><div class="row"><button class="main" id="pfmasuk">Masuk</button><button id="pfdaftar">Buat akun</button></div></div>
+<div id="pfdalam" hidden><p>Masuk sebagai <b id="pfaku"></b></p><div class="row"><a href="#ngobrol"><button class="main" tabindex="-1">Buka obrolan</button></a><button id="pfkeluar">Keluar akun</button></div></div>
+<p id="pfmsg" role="status"></p><p><small>Akun hanya tersimpan di browser perangkat ini. Jangan pakai password yang kamu gunakan di layanan lain.</small></p>
+<h2>Tentang</h2><p>Grup komunitas untuk berbagi kegiatan dan dokumentasi. Jaga kesopanan, dan unggah hanya foto yang sudah diizinkan orang di dalamnya.</p></section>
 </main>
-<nav id="bottom"><a href="#beranda"><i>🏠</i>Beranda</a><a href="#galery"><i>🖼️</i>Galery</a><a href="#tools"><i>🧰</i>Tools</a><a href="#ngobrol"><i>💬</i>Ngobrol</a><a href="#tentang"><i>👤</i>Tentang</a></nav>
+<nav id="bottom"><a href="#beranda"><i>🏠</i>Beranda</a><a href="#galery"><i>🖼️</i>Galery</a><a href="#tools"><i>🧰</i>Tools</a><a href="#ngobrol"><i>💬</i>Ngobrol</a><a href="#profil"><i>👤</i>Profil</a></nav>
 <dialog id="zoom" aria-label="Foto layar penuh" data-lenis-prevent><div id="zbg"></div><img id="zimg" alt="" draggable="false"><div id="zbar"><button id="zout" aria-label="Perkecil">−</button><button id="zin" aria-label="Perbesar">+</button><button id="zcom">Komentar</button><button id="zclose">Tutup</button></div></dialog>
 <dialog id="view" data-lenis-prevent aria-labelledby="vname"><img id="vimg" alt=""><p id="vname"></p><div class="row"><button class="main" id="vdown">Unduh</button><button id="vedit">Edit</button><button id="vclose">Tutup</button></div><div id="clist"></div><div id="stars" role="group" aria-label="Nilai foto"></div><input id="cwho" maxlength="30" placeholder="Nama Anda" aria-label="Nama Anda"><input id="ctext" maxlength="300" placeholder="Tulis komentar" aria-label="Komentar"><button class="main" id="csend">Kirim komentar</button><p id="cerr" role="alert"></p></dialog>
 <dialog id="edit" data-lenis-prevent><img id="prev" alt="Pratinjau"><input id="name" aria-label="Judul foto" placeholder="Judul foto">
@@ -871,7 +975,7 @@ let mode='dark';try{mode=localStorage.getItem('mode')||mode}catch(e){}
 setMode(mode);
 $('ml').onclick=()=>setMode('light');$('md').onclick=()=>setMode('dark');$('shut').onclick=()=>$('drawer').classList.remove('on');
 function route(){
-  let h=location.hash.slice(1);const tool=h==='tools';if(!['galery','tentang','ngobrol'].includes(h))h='beranda';
+  let h=location.hash.slice(1);const tool=h==='tools';if(!['galery','profil','ngobrol','tabungan'].includes(h))h='beranda';
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===h));
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+(tool?'tools':h)));
   $('drawer').classList.remove('on');if(window.lenis)window.lenis.scrollTo(0,{immediate:true});else scrollTo(0,0);
@@ -1109,6 +1213,220 @@ $('vsave').onclick=async()=>{
   }catch(e){location.assign(video)}
   $('vsave').disabled=false;
 };
+})();
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),c=$('hdc'),x=c.getContext('2d',{willReadFrequently:false});
+let url,src0;
+function tampil(id,src,isVideo){
+  const f=$(id),m=document.createElement(isVideo?'video':'img'),info=f.querySelector('span');
+  f.querySelector('img,video')?.remove();info.textContent='';
+  if(isVideo){m.controls=true;m.playsInline=true;m.preload='metadata';m.onloadedmetadata=()=>info.textContent=m.videoWidth+' × '+m.videoHeight}
+  else{m.alt=id==='hdb'?'Foto sebelum di-HD-kan':'Foto sesudah di-HD-kan';m.onload=()=>info.textContent=m.naturalWidth+' × '+m.naturalHeight}
+  m.src=src;f.prepend(m);f.hidden=false;
+  f.querySelector('button').onclick=()=>{
+    f.querySelector('video')?.pause();
+    const d=document.createElement('dialog'),big=document.createElement(isVideo?'video':'img'),tutup=document.createElement('button');
+    d.id='hdbig';d.setAttribute('data-lenis-prevent','');big.src=src;if(isVideo){big.controls=true;big.autoplay=true;big.playsInline=true}
+    tutup.textContent='Tutup';tutup.onclick=()=>d.close();d.onclose=()=>{if(isVideo)big.pause();d.remove()};
+    d.append(big,tutup);document.body.append(d);d.showModal();
+  };
+  if(!isVideo)m.onclick=()=>f.querySelector('button').click();
+}
+$('hdin').onchange=()=>{
+  const f=$('hdin').files[0];
+  URL.revokeObjectURL(src0);$('hda').hidden=$('hdb').hidden=$('hdsave').hidden=$('hdc').hidden=true;say('');
+  if(!f)return;
+  src0=URL.createObjectURL(f);tampil('hdb',src0,f.type.startsWith('video/'));
+};
+$('hdres').onchange=()=>{$('hda').hidden=$('hdsave').hidden=true;say('')};
+const say=t=>$('hdmsg').textContent=t;
+function size(w,h,long){const k=long/Math.max(w,h);c.width=Math.round(w*k/2)*2;c.height=Math.round(h*k/2)*2;x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high'}
+function done(blob,name){if(!blob)throw 0;URL.revokeObjectURL(url);url=URL.createObjectURL(blob);$('hdsave').href=url;$('hdsave').download=name;$('hdsave').hidden=false;c.hidden=true;tampil('hda',url,blob.type.startsWith('video/'));say('Selesai: '+c.width+' × '+c.height+' ('+(blob.size/1048576).toFixed(1)+' MB)')}
+function sharpen(a){const w=c.width,h=c.height,d=x.getImageData(0,0,w,h),p=d.data,o=p.slice(),r=w*4;
+for(let y=1;y<h-1;y++)for(let i=y*r+4,e=y*r+r-4;i<e;i+=4)for(let j=i;j<i+3;j++)p[j]=o[j]+a*(4*o[j]-o[j-4]-o[j+4]-o[j-r]-o[j+r]);
+x.putImageData(d,0,0)}
+async function foto(f,long){
+  const img=await createImageBitmap(f);
+  if(Math.max(img.width,img.height)>=long)say('Foto asli sudah setara atau lebih besar, ukurannya disesuaikan…');
+  size(img.width,img.height,long);x.drawImage(img,0,0,c.width,c.height);sharpen(.35);c.hidden=false;
+  done(await new Promise(ok=>c.toBlob(ok,'image/jpeg',.95)),'foto-hd.jpg');
+}
+async function video(f,long,ac){
+  if(!window.MediaRecorder||!c.captureStream)return say('Browser ini belum bisa memproses video. Coba Chrome terbaru.');
+  const v=document.createElement('video'),src=URL.createObjectURL(f);
+  v.playsInline=true;v.preload='auto';v.src=src;
+  try{
+    await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=no});
+    size(v.videoWidth,v.videoHeight,long);c.hidden=false;
+    const out=c.captureStream(30),dest=ac.createMediaStreamDestination();
+    ac.createMediaElementSource(v).connect(dest);
+    dest.stream.getAudioTracks().forEach(t=>out.addTrack(t));
+    const type=['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+    const rec=new MediaRecorder(out,{mimeType:type,videoBitsPerSecond:long>1920?16e6:10e6}),parts=[];
+    rec.ondataavailable=e=>parts.push(e.data);
+    const stop=new Promise(ok=>rec.onstop=ok);
+    const draw=()=>{x.filter='contrast(1.05) saturate(1.05)';x.drawImage(v,0,0,c.width,c.height);x.filter='none';say('Memproses video… '+Math.round(v.currentTime/v.duration*100||0)+'%');if(!v.ended&&rec.state!=='inactive')requestAnimationFrame(draw)};
+    await ac.resume();await v.play();rec.start(1000);draw();
+    await new Promise((ok,no)=>{v.onended=ok;v.onerror=no});
+    rec.stop();await stop;
+    done(new Blob(parts,{type}),'video-hd.'+(type.includes('mp4')?'mp4':'webm'));
+  }finally{URL.revokeObjectURL(src)}
+}
+$('hdgo').onclick=async()=>{
+  const f=$('hdin').files[0],long=+$('hdres').value;
+  if(!f)return say('Pilih foto atau video dulu.');
+  const isVideo=f.type.startsWith('video/'),ac=isVideo?new (window.AudioContext||window.webkitAudioContext)():null;
+  $('hdgo').disabled=$('hdin').disabled=$('hdres').disabled=true;$('hdsave').hidden=$('hda').hidden=true;$('hdb').querySelector('video')?.pause();say('Memproses…');
+  try{isVideo?await video(f,long,ac):await foto(f,long)}catch(e){c.hidden=true;say('File ini tidak bisa diproses. Coba format JPG, PNG, atau MP4.')}
+  if(ac)ac.close();
+  $('hdgo').disabled=$('hdin').disabled=$('hdres').disabled=false;
+};
+})();
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),c=$('ptc'),x=c.getContext('2d');
+let img,turn,z,cx,cy,cw,ch,last;
+const src=document.createElement('canvas');
+const jepit=(v,a,b)=>Math.min(b,Math.max(a,v));
+function gambar(){
+  const a=+$('ptrasio').value||src.width/src.height;
+  cw=Math.min(src.width,src.height*a)/z;ch=cw/a;
+  cx=jepit(cx,cw/2,src.width-cw/2);cy=jepit(cy,ch/2,src.height-ch/2);
+  c.width=Math.max(1,Math.round(cw));c.height=Math.max(1,Math.round(ch));
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  x.drawImage(src,cx-cw/2,cy-ch/2,cw,ch,0,0,c.width,c.height);
+}
+function tengah(){z=1;$('ptzoom').value=1;cx=src.width/2;cy=src.height/2;gambar()}
+function putar(){
+  const k=Math.min(1,2560/Math.max(img.width,img.height)),w=Math.round(img.width*k),h=Math.round(img.height*k),g=src.getContext('2d');
+  src.width=turn%180?h:w;src.height=turn%180?w:h;
+  g.translate(src.width/2,src.height/2);g.rotate(turn*Math.PI/180);g.drawImage(img,-w/2,-h/2,w,h);
+  tengah();
+}
+$('ptin').onchange=async()=>{
+  const f=$('ptin').files[0];$('ptbox').hidden=true;$('ptmsg').textContent='';
+  if(!f)return;
+  try{img=await createImageBitmap(f);turn=0;$('ptrasio').value='0';$('ptbox').hidden=false;putar()}
+  catch(e){$('ptmsg').textContent='Foto ini tidak bisa dibuka. Coba format JPG atau PNG.'}
+};
+$('ptrasio').onchange=tengah;
+$('ptzoom').oninput=()=>{z=+$('ptzoom').value;gambar()};
+$('ptkiri').onclick=()=>{turn=(turn+270)%360;putar()};
+$('ptkanan').onclick=()=>{turn=(turn+90)%360;putar()};
+$('ptulang').onclick=()=>{turn=0;$('ptrasio').value='0';putar()};
+c.onpointerdown=e=>{last=e;c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(!last)return;const k=cw/c.clientWidth;cx-=(e.clientX-last.clientX)*k;cy-=(e.clientY-last.clientY)*k;last=e;gambar()};
+c.onpointerup=c.onpointercancel=()=>last=null;
+$('ptsave').onclick=()=>c.toBlob(b=>{
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='foto-potong.jpg';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);$('ptmsg').textContent='Foto diunduh ('+c.width+' × '+c.height+').';
+},'image/jpeg',.95);
+})();
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),KEY='tabunganku';
+let data=[],ubah=null,aktif=null;
+try{data=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+const rp=n=>'Rp'+n.toLocaleString('id-ID'),angka=id=>+$(id).value.replace(/\D/g,'');
+const total=t=>t.log.reduce((a,l)=>a+l.n,0);
+function simpan(baru){
+  try{localStorage.setItem(KEY,JSON.stringify(baru));data=baru;gambar();return true}
+  catch(e){$('tbmsg').textContent='Gagal menyimpan: penyimpanan browser penuh atau diblokir.';return false}
+}
+const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
+function tombol(text,fn,cls){const b=el('button',text);b.onclick=()=>fn(b);if(cls)b.className=cls;return b}
+function gambar(){
+  $('tblist').replaceChildren(...data.map(t=>{
+    const d=el('div'),n=total(t),sisa=Math.max(0,t.harga-n),bar=el('progress'),row=el('div'),riw=el('details');
+    d.className='tb';row.className='row';bar.max=t.harga;bar.value=n;
+    d.append(el('h4',t.nama));
+    if(t.foto){const i=el('img');i.src=t.foto;i.alt=t.nama;d.append(i)}
+    const harga=el('b',rp(t.harga));harga.className='rp';
+    d.append(harga,el('div',rp(t.hari)+' per hari'),bar,
+      el('div','Terkumpul '+rp(n)+' ('+Math.min(100,Math.floor(n/t.harga*100))+'%)'),
+      el('div','Dibuat '+new Date(t.dibuat).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})),
+      el('div',sisa?'Kurang '+rp(sisa)+', estimasi '+Math.ceil(sisa/t.hari)+' hari lagi':'🎉 Target tercapai!'));
+    riw.append(el('summary','Riwayat ('+t.log.length+')'),...t.log.slice().reverse().map(l=>el('div',new Date(l.at).toLocaleDateString('id-ID')+' · '+(l.n<0?'−':'+')+rp(Math.abs(l.n))+(l.ket?' · '+l.ket:''))));
+    row.append(tombol('✏️ Nabung',()=>catat(t),'main'),tombol('Edit',()=>form(t)),tombol('Hapus',b=>{if(b.textContent==='Hapus')return b.textContent='Yakin hapus?';simpan(data.filter(x=>x!==t))}));
+    d.append(riw,row);return d;
+  }));
+}
+function form(t){
+  ubah=t;$('tbjudul').textContent=t?'Edit target':'Target baru';
+  $('tbnama').value=t?t.nama:'';$('tbharga').value=t?t.harga:'';$('tbhari').value=t?t.hari:'';$('tbfoto').value='';$('tberr').textContent='';$('tbform').showModal();
+}
+async function kecil(f){
+  const i=await createImageBitmap(f),k=Math.min(1,800/Math.max(i.width,i.height)),c=el('canvas');
+  c.width=i.width*k;c.height=i.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.8);
+}
+$('tbbaru').onclick=()=>form(null);
+$('tbbatal').onclick=()=>$('tbform').close();
+$('tbsimpan').onclick=async()=>{
+  const nama=$('tbnama').value.trim(),harga=angka('tbharga'),hari=angka('tbhari'),f=$('tbfoto').files[0],lama=ubah;
+  if(!nama||!harga||!hari)return $('tberr').textContent='Isi nama, harga, dan tabungan per hari.';
+  let foto=lama?lama.foto:'';
+  try{if(f)foto=await kecil(f)}catch(e){return $('tberr').textContent='Foto tidak bisa dibuka. Coba JPG atau PNG.'}
+  const t={...(lama||{id:Date.now(),dibuat:Date.now(),log:[]}),nama,harga,hari,foto};
+  if(simpan(lama?data.map(x=>x===lama?t:x):[...data,t]))$('tbform').close();else $('tberr').textContent=$('tbmsg').textContent;
+};
+function catat(t){
+  aktif=t;$('tbjenis').value='1';$('tbnom').value=t.hari;$('tbket').value='';$('tberr2').textContent='';
+  $('tbcepat').replaceChildren(...[t.hari,Math.max(0,t.harga-total(t))].filter(n=>n).map(n=>tombol(rp(n),()=>$('tbnom').value=n)));
+  $('tbcatat').showModal();
+}
+$('tbbatal2').onclick=()=>$('tbcatat').close();
+$('tbok').onclick=()=>{
+  const n=angka('tbnom')*$('tbjenis').value,t=aktif;
+  if(!n)return $('tberr2').textContent='Isi nominalnya dulu.';
+  if(total(t)+n<0)return $('tberr2').textContent='Pengurangan melebihi tabungan.';
+  const baru={...t,log:[...t.log,{n,ket:$('tbket').value.trim(),at:Date.now()}]};
+  if(simpan(data.map(x=>x===t?baru:x)))$('tbcatat').close();else $('tberr2').textContent=$('tbmsg').textContent;
+};
+gambar();
+})();
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const baca=()=>{try{return JSON.parse(localStorage.getItem('kk:akun'))||{}}catch(e){return {}}};
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function acak(pass,salt){
+  const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(pass),'PBKDF2',false,['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode(salt),iterations:100000},k,256));
+}
+window.kkCek=async(nama,pass)=>{
+  const a=baca()['@'+nama.trim().toLowerCase()];
+  return a&&await acak(pass,a.salt)===a.hash?a.nama:null;
+};
+function tampil(){
+  let n='';try{n=localStorage.getItem('kk:masuk')||''}catch(e){}
+  $('pfluar').hidden=!!n;$('pfdalam').hidden=!n;$('pfaku').textContent=n;
+}
+async function proses(baru){
+  const nama=$('pfnama').value.trim(),pass=$('pfpass').value,say=t=>$('pfmsg').textContent=t;
+  if(!nama||!pass)return say('Isi nama dan password.');
+  try{
+    let masuk;
+    if(baru){
+      if(pass.length<6)return say('Password minimal 6 karakter.');
+      const salt=hex(crypto.getRandomValues(new Uint8Array(16))),hash=await acak(pass,salt),semua=baca(),k='@'+nama.toLowerCase();
+      if(semua[k])return say('Nama sudah dipakai. Pilih nama lain atau tekan Masuk.');
+      semua[k]={nama,salt,hash};localStorage.setItem('kk:akun',JSON.stringify(semua));masuk=nama;
+    }else masuk=await window.kkCek(nama,pass);
+    if(!masuk)return say('Nama atau password salah.');
+    localStorage.setItem('kk:masuk',masuk);$('pfpass').value='';say(baru?'Akun dibuat.':'Berhasil masuk.');tampil();
+  }catch(e){say('Akun tidak bisa diproses di browser ini. Coba buka lewat Chrome.')}
+}
+$('pfmasuk').onclick=()=>proses(false);
+$('pfdaftar').onclick=()=>proses(true);
+$('pfpass').onkeydown=e=>{if(e.key==='Enter')proses(false)};
+$('pfkeluar').onclick=()=>{try{localStorage.removeItem('kk:masuk')}catch(e){}$('pfmsg').textContent='Kamu sudah keluar.';tampil()};
+tampil();
 })();
 </script>
 </body>
