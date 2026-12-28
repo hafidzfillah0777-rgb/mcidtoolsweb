@@ -232,7 +232,7 @@ button:active{transform:scale(.92)}
   &lt;div id=&quot;loginForm&quot; class=&quot;card&quot;&gt;
     &lt;div style=&quot;font-size:44px&quot;&gt;💬&lt;/div&gt;
     &lt;h1&gt;Ngobrol&lt;/h1&gt;
-    &lt;p class=&quot;sub&quot;&gt;Mengobrol antar-tab di browser ini&lt;/p&gt;
+    &lt;p class=&quot;sub&quot;&gt;Mengobrol langsung dengan semua anggota komunitas&lt;/p&gt;
     &lt;input id=&quot;name&quot; autocomplete=&quot;off&quot; placeholder=&quot;Masukkan nama kamu&quot; maxlength=&quot;24&quot; required&gt;
     &lt;input id=&quot;pass&quot; type=&quot;password&quot; autocomplete=&quot;current-password&quot; placeholder=&quot;Password&quot; aria-label=&quot;Password&quot;&gt;
     &lt;p id=&quot;lerr&quot; role=&quot;alert&quot;&gt;&lt;/p&gt;
@@ -253,7 +253,7 @@ button:active{transform:scale(.92)}
     &lt;header&gt;
       &lt;button id=&quot;menu&quot; aria-label=&quot;Menu&quot;&gt;☰&lt;/button&gt;
       &lt;div&gt;&lt;b&gt;# &lt;span id=&quot;roomTitle&quot;&gt;&lt;/span&gt;&lt;/b&gt;&lt;br&gt;&lt;small id=&quot;roomSub&quot;&gt;&lt;/small&gt;&lt;/div&gt;
-      &lt;button type=&quot;button&quot; id=&quot;clear&quot;&gt;🗑 Hapus chat&lt;/button&gt;
+      &lt;button type=&quot;button&quot; id=&quot;clear&quot;&gt;🗑 Hapus chat saya&lt;/button&gt;
     &lt;/header&gt;
     &lt;div id=&quot;messages&quot;&gt;&lt;/div&gt;
     &lt;div id=&quot;typing&quot;&gt;&lt;/div&gt;
@@ -265,13 +265,32 @@ button:active{transform:scale(.92)}
   &lt;/main&gt;
 &lt;/div&gt;
 
+&lt;script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js&quot;&gt;&lt;/script&gt;
 &lt;script&gt;
 const $ = id =&gt; document.getElementById(id);
 const ROOMS = [&#x27;umum&#x27;, &#x27;teknologi&#x27;, &#x27;obrolan&#x27;];
-const bus = new BroadcastChannel(&#x27;ngobrol&#x27;);
-const myId = Math.random().toString(36).slice(2);
-let me = &#x27;&#x27;, room = &#x27;umum&#x27;, joined = false;
-let peers = {}, typers = {}, memory = {};
+const sb = supabase.createClient(&#x27;https://kkvbykzhtdrymjubmmxk.supabase.co&#x27;, &#x27;eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrdmJ5a3podGRyeW1qdWJtbXhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0NDM2MTcsImV4cCI6MjExNDAxOTYxN30.x5zgyER9O8YHh6P59Pqma4VxT1__ZoS-4KvqverA5ow&#x27;);
+const rand = n =&gt; [...crypto.getRandomValues(new Uint8Array(n))].map(x =&gt; x.toString(16).padStart(2, &#x27;0&#x27;)).join(&#x27;&#x27;);
+const uuid = () =&gt; crypto.randomUUID ? crypto.randomUUID()
+  : &#x27;10000000-1000-4000-8000-100000000000&#x27;.replace(/[018]/g, c =&gt; (c ^ crypto.getRandomValues(new Uint8Array(1))[0] &amp; 15 &gt;&gt; c / 4).toString(16));
+
+// Kunci rahasia per browser: hanya hash-nya yang disimpan di server untuk membuktikan pemilik pesan
+let memKey = &#x27;&#x27;;
+const KEY = (() =&gt; {
+  try {
+    let k = localStorage.getItem(&#x27;kk:key&#x27;);
+    if (!k) { k = rand(32); localStorage.setItem(&#x27;kk:key&#x27;, k); }
+    return k;
+  } catch (e) { return memKey || (memKey = rand(32)); }
+})();
+let HASH = &#x27;&#x27;;
+const hashReady = crypto.subtle
+  ? crypto.subtle.digest(&#x27;SHA-256&#x27;, new TextEncoder().encode(KEY)).then(b =&gt; { HASH = [...new Uint8Array(b)].map(x =&gt; x.toString(16).padStart(2, &#x27;0&#x27;)).join(&#x27;&#x27;); })
+  : Promise.resolve();
+
+const myId = uuid();
+let me = &#x27;&#x27;, room = &#x27;umum&#x27;, joined = false, subscribed = false;
+let msgs = [], peers = {}, typers = {};
 let typingSent = false, typingTimer;
 let replyTo = null, clearTimer;
 
@@ -281,48 +300,46 @@ function el(tag, cls, text) {
   if (text) e.textContent = text;
   return e;
 }
-
-// ---------- Penyimpanan ----------
-function history(r) {
-  try { return JSON.parse(localStorage.getItem(&#x27;ngobrol:&#x27; + r)) || []; }
-  catch (e) { return memory[r] || []; }
+const toMsg = r =&gt; ({ id: r.id, room: r.room, username: r.username, text: r.text, reply: r.reply || null, owner_hash: r.owner_hash, ts: Date.parse(r.created_at) });
+function notice(text) {
+  const n = el(&#x27;div&#x27;, &#x27;system new&#x27;, text);
+  $(&#x27;messages&#x27;).append(n);
+  $(&#x27;messages&#x27;).scrollTop = $(&#x27;messages&#x27;).scrollHeight;
+  setTimeout(() =&gt; n.remove(), 6000);
 }
-function publish(r, msg) {
-  const list = history(r).concat(msg).slice(-100);
-  memory[r] = list;
-  try { localStorage.setItem(&#x27;ngobrol:&#x27; + r, JSON.stringify(list)); } catch (e) {}
-  bus.postMessage({ kind: &#x27;message&#x27;, room: r, msg });
-  if (joined &amp;&amp; r === room) showNew(msg);
-}
-const system = (r, text) =&gt; publish(r, { type: &#x27;system&#x27;, text, ts: Date.now() });
 
 // ---------- Tampilan ----------
 function show(m) {
-  let node;
-  if (m.type === &#x27;system&#x27;) node = el(&#x27;div&#x27;, &#x27;system&#x27;, m.text);
-  else {
-    const mine = m.username === me;
-    const time = new Date(m.ts).toLocaleTimeString(&#x27;id-ID&#x27;, { hour: &#x27;2-digit&#x27;, minute: &#x27;2-digit&#x27; });
-    node = el(&#x27;div&#x27;, mine ? &#x27;msg mine&#x27; : &#x27;msg&#x27;);
-    const bubble = el(&#x27;div&#x27;, &#x27;bubble&#x27;);
-    if (m.reply) bubble.append(el(&#x27;span&#x27;, &#x27;quote&#x27;, m.reply.username + &#x27;: &#x27; + m.reply.text));
-    bubble.append(m.text);
-    const act = el(&#x27;div&#x27;, &#x27;act&#x27;);
-    const balas = el(&#x27;button&#x27;, &#x27;&#x27;, &#x27;↩ Balas&#x27;);
-    balas.onclick = () =&gt; setReply(m);
-    act.append(balas);
-    if (mine) {
-      const hapus = el(&#x27;button&#x27;, &#x27;&#x27;, &#x27;🗑 Hapus&#x27;);
-      hapus.onclick = () =&gt; {
-        if (hapus.dataset.yakin) { node.classList.add(&#x27;out&#x27;); return setTimeout(removeMessage, 300, m); }
+  const mine = !!HASH &amp;&amp; m.owner_hash === HASH;
+  const time = new Date(m.ts).toLocaleTimeString(&#x27;id-ID&#x27;, { hour: &#x27;2-digit&#x27;, minute: &#x27;2-digit&#x27; });
+  const node = el(&#x27;div&#x27;, mine ? &#x27;msg mine&#x27; : &#x27;msg&#x27;);
+  const bubble = el(&#x27;div&#x27;, &#x27;bubble&#x27;);
+  if (m.reply) bubble.append(el(&#x27;span&#x27;, &#x27;quote&#x27;, m.reply.username + &#x27;: &#x27; + m.reply.text));
+  bubble.append(m.text);
+  const act = el(&#x27;div&#x27;, &#x27;act&#x27;);
+  const balas = el(&#x27;button&#x27;, &#x27;&#x27;, &#x27;↩ Balas&#x27;);
+  balas.onclick = () =&gt; setReply(m);
+  act.append(balas);
+  if (mine) {
+    const hapus = el(&#x27;button&#x27;, &#x27;&#x27;, &#x27;🗑 Hapus&#x27;);
+    hapus.onclick = async () =&gt; {
+      if (!hapus.dataset.yakin) {
         hapus.dataset.yakin = &#x27;1&#x27;;
         hapus.textContent = &#x27;Yakin hapus?&#x27;;
         setTimeout(() =&gt; { delete hapus.dataset.yakin; hapus.textContent = &#x27;🗑 Hapus&#x27;; }, 3000);
-      };
-      act.append(hapus);
-    }
-    node.append(el(&#x27;small&#x27;, &#x27;&#x27;, (mine ? &#x27;Kamu&#x27; : m.username) + &#x27; · &#x27; + time), el(&#x27;br&#x27;), bubble, act);
+        return;
+      }
+      node.classList.add(&#x27;out&#x27;);
+      const { data, error } = await sb.rpc(&#x27;delete_chat_message&#x27;, { p_id: m.id, p_key: KEY });
+      if (error || !data) {
+        node.classList.remove(&#x27;out&#x27;);
+        return notice(&#x27;Pesan gagal dihapus.&#x27;);
+      }
+      setTimeout(applyDelete, 250, m.id);
+    };
+    act.append(hapus);
   }
+  node.append(el(&#x27;small&#x27;, &#x27;&#x27;, (mine ? &#x27;Kamu&#x27; : m.username) + &#x27; · &#x27; + time), el(&#x27;br&#x27;), bubble, act);
   $(&#x27;messages&#x27;).append(node);
   $(&#x27;messages&#x27;).scrollTop = $(&#x27;messages&#x27;).scrollHeight;
 }
@@ -330,9 +347,15 @@ function showNew(m) {
   show(m);
   $(&#x27;messages&#x27;).lastChild.classList.add(&#x27;new&#x27;);
 }
+function redraw() {
+  $(&#x27;messages&#x27;).replaceChildren();
+  if (!msgs.length) $(&#x27;messages&#x27;).append(el(&#x27;div&#x27;, &#x27;system&#x27;, &#x27;Belum ada pesan. Mulai obrolan!&#x27;));
+  msgs.forEach(show);
+}
 function renderUsers() {
   if (!joined) return;
-  const names = [...new Set([me, ...Object.values(peers).filter(p =&gt; p.room === room).map(p =&gt; p.name)])].sort();
+  const online = Object.values(peers).flat().filter(p =&gt; p.room === room).map(p =&gt; p.name);
+  const names = [...new Set([me, ...online])].sort();
   $(&#x27;count&#x27;).textContent = names.length;
   $(&#x27;roomSub&#x27;).textContent = names.length + &#x27; pengguna online&#x27;;
   $(&#x27;users&#x27;).replaceChildren(...names.map(n =&gt; el(&#x27;div&#x27;, &#x27;item&#x27;, &#x27;🟢 &#x27; + n + (n === me ? &#x27; (kamu)&#x27; : &#x27;&#x27;))));
@@ -354,7 +377,6 @@ function renderRooms() {
       $(&#x27;side&#x27;).classList.remove(&#x27;open&#x27;);
       if (r === room) return;
       sendTyping(false);
-      system(room, me + &#x27; meninggalkan ruangan&#x27;);
       room = r;
       enter();
     };
@@ -363,96 +385,87 @@ function renderRooms() {
 }
 
 // ---------- Balas &amp; hapus ----------
-const keyOf = m =&gt; m.id || m.ts + &#x27;|&#x27; + m.username + &#x27;|&#x27; + m.text;
 function setReply(m) {
-  replyTo = m &amp;&amp; { id: keyOf(m), username: m.username, text: m.text.slice(0, 120) };
+  replyTo = m &amp;&amp; { id: m.id, username: m.username, text: m.text.slice(0, 120) };
   $(&#x27;replyBar&#x27;).classList.toggle(&#x27;hidden&#x27;, !m);
   $(&#x27;replyText&#x27;).textContent = m ? &#x27;Membalas &#x27; + m.username + &#x27;: &#x27; + replyTo.text : &#x27;&#x27;;
   if (m) $(&#x27;text&#x27;).focus();
 }
-function redraw() {
-  $(&#x27;messages&#x27;).replaceChildren();
-  history(room).forEach(show);
-}
-function store(r, list) {
-  memory[r] = list;
-  try { localStorage.setItem(&#x27;ngobrol:&#x27; + r, JSON.stringify(list)); } catch (e) {}
-  bus.postMessage({ kind: &#x27;reload&#x27;, room: r, keys: list.map(keyOf) });
-  if (r === room) refresh(list.map(keyOf));
-}
-function refresh(keys) {
-  if (replyTo &amp;&amp; !keys.includes(replyTo.id)) setReply(null);
+function applyDelete(id) {
+  if (!msgs.some(m =&gt; m.id === id)) return;
+  msgs = msgs.filter(m =&gt; m.id !== id);
+  msgs.forEach(m =&gt; { if (m.reply &amp;&amp; m.reply.id === id) m.reply = { ...m.reply, text: &#x27;Pesan telah dihapus&#x27; }; });
+  if (replyTo &amp;&amp; replyTo.id === id) setReply(null);
   redraw();
-}
-function removeMessage(target) {
-  if (!history(room).some(m =&gt; keyOf(m) === keyOf(target))) return;
-  const id = keyOf(target);
-  const list = history(room).filter(m =&gt; keyOf(m) !== id);
-  list.forEach(m =&gt; { if (m.reply &amp;&amp; m.reply.id === id) m.reply.text = &#x27;Pesan telah dihapus&#x27;; });
-  store(room, list);
 }
 function resetClear() {
   clearTimeout(clearTimer);
   delete $(&#x27;clear&#x27;).dataset.yakin;
-  $(&#x27;clear&#x27;).textContent = &#x27;🗑 Hapus chat&#x27;;
+  $(&#x27;clear&#x27;).textContent = &#x27;🗑 Hapus chat saya&#x27;;
 }
 
-// ---------- Koneksi antar-tab ----------
-function announce(ask) {
-  if (joined) bus.postMessage({ kind: &#x27;presence&#x27;, id: myId, name: me, room, ask });
+// ---------- Koneksi ke server ----------
+async function loadRoom() {
+  const r = room;
+  const { data, error } = await sb.from(&#x27;chat_messages&#x27;)
+    .select(&#x27;id,room,username,text,reply,owner_hash,created_at&#x27;)
+    .eq(&#x27;room&#x27;, r).order(&#x27;created_at&#x27;, { ascending: false }).limit(100);
+  if (r !== room || !joined) return;
+  if (error) return notice(&#x27;Pesan gagal dimuat. Periksa koneksi internet.&#x27;);
+  msgs = data.reverse().map(toMsg);
+  redraw();
 }
+const ch = sb.channel(&#x27;ngobrol&#x27;, { config: { presence: { key: myId }, broadcast: { self: false } } });
+ch.on(&#x27;postgres_changes&#x27;, { event: &#x27;INSERT&#x27;, schema: &#x27;public&#x27;, table: &#x27;chat_messages&#x27; }, ({ new: r }) =&gt; {
+  if (!joined || r.room !== room || msgs.some(m =&gt; m.id === r.id)) return;
+  const m = toMsg(r);
+  if (!msgs.length) $(&#x27;messages&#x27;).replaceChildren();
+  msgs.push(m);
+  showNew(m);
+  delete typers[m.username];
+  renderTyping();
+});
+ch.on(&#x27;postgres_changes&#x27;, { event: &#x27;DELETE&#x27;, schema: &#x27;public&#x27;, table: &#x27;chat_messages&#x27; }, ({ old }) =&gt; applyDelete(old.id));
+ch.on(&#x27;presence&#x27;, { event: &#x27;sync&#x27; }, () =&gt; { peers = ch.presenceState(); renderUsers(); });
+ch.on(&#x27;broadcast&#x27;, { event: &#x27;typing&#x27; }, ({ payload: d }) =&gt; {
+  if (!joined || d.room !== room || d.name === me) return;
+  clearTimeout(typers[d.name]);
+  delete typers[d.name];
+  if (d.on) typers[d.name] = setTimeout(() =&gt; { delete typers[d.name]; renderTyping(); }, 2500);
+  renderTyping();
+});
+ch.subscribe(status =&gt; {
+  subscribed = status === &#x27;SUBSCRIBED&#x27;;
+  if (subscribed &amp;&amp; joined) ch.track({ name: me, room });
+  if (status === &#x27;CHANNEL_ERROR&#x27; || status === &#x27;TIMED_OUT&#x27;) notice(&#x27;Koneksi live terputus. Mencoba menyambung kembali…&#x27;);
+});
+
 function enter() {
   typers = {};
+  msgs = [];
   setReply(null);
   resetClear();
   renderTyping();
   renderRooms();
   $(&#x27;roomTitle&#x27;).textContent = room;
-  $(&#x27;messages&#x27;).replaceChildren();
-  history(room).forEach(show);
-  system(room, me + &#x27; bergabung ke ruangan&#x27;);
-  announce(true);
+  $(&#x27;messages&#x27;).replaceChildren(el(&#x27;div&#x27;, &#x27;system&#x27;, &#x27;Memuat pesan…&#x27;));
+  if (subscribed) ch.track({ name: me, room });
   renderUsers();
+  loadRoom();
 }
 function leave() {
   if (!joined) return;
   sendTyping(false);
   joined = false;
-  bus.postMessage({ kind: &#x27;bye&#x27;, id: myId });
-  system(room, me + &#x27; keluar dari ruangan&#x27;);
+  if (subscribed) ch.untrack();
   $(&#x27;app&#x27;).classList.add(&#x27;hidden&#x27;);
   $(&#x27;login&#x27;).classList.remove(&#x27;hidden&#x27;);
 }
 function sendTyping(on) {
   if (!joined || on === typingSent) return;
   typingSent = on;
-  bus.postMessage({ kind: &#x27;typing&#x27;, room, name: me, on });
+  if (subscribed) ch.send({ type: &#x27;broadcast&#x27;, event: &#x27;typing&#x27;, payload: { room, name: me, on } });
 }
-bus.onmessage = ({ data: d }) =&gt; {
-  if (d.kind === &#x27;presence&#x27;) {
-    peers[d.id] = { name: d.name, room: d.room, seen: Date.now() };
-    if (d.ask) announce(false);
-    renderUsers();
-  } else if (d.kind === &#x27;bye&#x27;) {
-    delete peers[d.id];
-    renderUsers();
-  } else if (joined &amp;&amp; d.room === room) {
-    if (d.kind === &#x27;message&#x27;) showNew(d.msg);
-    if (d.kind === &#x27;reload&#x27;) refresh(d.keys);
-    if (d.kind === &#x27;typing&#x27;) {
-      clearTimeout(typers[d.name]);
-      delete typers[d.name];
-      if (d.on &amp;&amp; d.name !== me) typers[d.name] = setTimeout(() =&gt; { delete typers[d.name]; renderTyping(); }, 2500);
-      renderTyping();
-    }
-  }
-};
-// Batas 70 detik: browser memperlambat timer di tab yang tidak aktif
-setInterval(() =&gt; {
-  announce(false);
-  for (const id in peers) if (Date.now() - peers[id].seen &gt; 70000) delete peers[id];
-  renderUsers();
-}, 3000);
 
 // ---------- Interaksi ----------
 $(&#x27;daftar&#x27;).onclick = e =&gt; { e.preventDefault(); parent.location.hash = &#x27;profil&#x27;; };
@@ -464,6 +477,7 @@ $(&#x27;enterBtn&#x27;).onclick = async () =&gt; {
   try { nama = await parent.kkCek($(&#x27;name&#x27;).value, $(&#x27;pass&#x27;).value); } catch (e) {}
   if (!nama) return $(&#x27;lerr&#x27;).textContent = &#x27;Nama atau password salah.&#x27;;
   if (joined) return;
+  await hashReady;
   me = nama;
   $(&#x27;pass&#x27;).value = $(&#x27;lerr&#x27;).textContent = &#x27;&#x27;;
   joined = true;
@@ -473,15 +487,26 @@ $(&#x27;enterBtn&#x27;).onclick = async () =&gt; {
   enter();
   $(&#x27;text&#x27;).focus();
 };
-$(&#x27;sendBtn&#x27;).onclick = () =&gt; {
+$(&#x27;sendBtn&#x27;).onclick = async () =&gt; {
   const text = $(&#x27;text&#x27;).value.trim();
   if (!text) return;
-  const msg = { type: &#x27;chat&#x27;, id: myId + Date.now(), username: me, text, ts: Date.now() };
-  if (replyTo) msg.reply = replyTo;
-  publish(room, msg);
+  if (!HASH) return notice(&#x27;Browser ini tidak mendukung pengiriman pesan aman. Buka lewat Chrome atau Safari terbaru.&#x27;);
+  const row = { id: uuid(), room, username: me, text, owner_hash: HASH };
+  if (replyTo) row.reply = replyTo;
+  const m = toMsg({ ...row, created_at: new Date().toISOString() });
+  if (!msgs.length) $(&#x27;messages&#x27;).replaceChildren();
+  msgs.push(m);
+  showNew(m);
   setReply(null);
   $(&#x27;text&#x27;).value = &#x27;&#x27;;
   sendTyping(false);
+  const { error } = await sb.from(&#x27;chat_messages&#x27;).insert(row);
+  if (error) {
+    msgs = msgs.filter(x =&gt; x.id !== m.id);
+    redraw();
+    $(&#x27;text&#x27;).value = text;
+    notice(&#x27;Pesan gagal terkirim. Coba lagi.&#x27;);
+  }
 };
 $(&#x27;text&#x27;).oninput = () =&gt; {
   sendTyping(true);
@@ -490,14 +515,21 @@ $(&#x27;text&#x27;).oninput = () =&gt; {
 };
 $(&#x27;leave&#x27;).onclick = leave;
 for (const [input, button] of [[&#x27;name&#x27;, &#x27;enterBtn&#x27;], [&#x27;pass&#x27;, &#x27;enterBtn&#x27;], [&#x27;text&#x27;, &#x27;sendBtn&#x27;]]) {
-  $(input).onkeydown = e =&gt; { if (e.key === &#x27;Enter&#x27; &amp;&amp; !e.isComposing) { e.preventDefault(); $(button).onclick(); } };
+  $(input).onkeydown = e =&gt; { if (e.key === &#x27;Enter&#x27; &amp;&amp; !e.isComposing &amp;&amp; e.keyCode !== 229) { e.preventDefault(); $(button).onclick(); } };
 }
 $(&#x27;cancel&#x27;).onclick = () =&gt; setReply(null);
-$(&#x27;clear&#x27;).onclick = () =&gt; {
-  if ($(&#x27;clear&#x27;).dataset.yakin) { resetClear(); return store(room, []); }
-  $(&#x27;clear&#x27;).dataset.yakin = &#x27;1&#x27;;
-  $(&#x27;clear&#x27;).textContent = &#x27;Yakin hapus semua?&#x27;;
-  clearTimer = setTimeout(resetClear, 3000);
+$(&#x27;clear&#x27;).onclick = async () =&gt; {
+  if (!$(&#x27;clear&#x27;).dataset.yakin) {
+    $(&#x27;clear&#x27;).dataset.yakin = &#x27;1&#x27;;
+    $(&#x27;clear&#x27;).textContent = &#x27;Yakin hapus semua?&#x27;;
+    clearTimer = setTimeout(resetClear, 3000);
+    return;
+  }
+  resetClear();
+  const { error } = await sb.rpc(&#x27;clear_my_chat&#x27;, { p_room: room, p_key: KEY });
+  if (error) return notice(&#x27;Pesan gagal dihapus.&#x27;);
+  setReply(null);
+  loadRoom();
 };
 $(&#x27;menu&#x27;).onclick = () =&gt; $(&#x27;side&#x27;).classList.toggle(&#x27;open&#x27;);
 $(&#x27;messages&#x27;).onclick = () =&gt; $(&#x27;side&#x27;).classList.remove(&#x27;open&#x27;);
@@ -558,8 +590,7 @@ try {
 } catch (e) {}
 &lt;/script&gt;
 &lt;/body&gt;
-&lt;/html&gt;
-"></iframe></section>
+&lt;/html&gt;"></iframe></section>
 <section id="galery"><iframe allow="fullscreen" allowfullscreen id="galeri" title="Galery" srcdoc="&lt;!DOCTYPE html&gt;
 &lt;html lang=&quot;id&quot;&gt;
 &lt;head&gt;
@@ -717,9 +748,38 @@ input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid 
 
 &lt;div id=&quot;toast&quot; class=&quot;toast&quot; role=&quot;status&quot; hidden&gt;&lt;/div&gt;
 
+&lt;script src=&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js&quot;&gt;&lt;/script&gt;
 &lt;script&gt;
 const $ = id =&gt; document.getElementById(id);
-let photos = [], current = null, file = null, db = null, timer;
+const BUCKET = &#x27;galeri&#x27;;
+const sb = supabase.createClient(&#x27;https://kkvbykzhtdrymjubmmxk.supabase.co&#x27;, &#x27;eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtrdmJ5a3podGRyeW1qdWJtbXhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0NDM2MTcsImV4cCI6MjExNDAxOTYxN30.x5zgyER9O8YHh6P59Pqma4VxT1__ZoS-4KvqverA5ow&#x27;);
+let photos = [], current = null, file = null, timer;
+
+const rand = n =&gt; [...crypto.getRandomValues(new Uint8Array(n))].map(x =&gt; x.toString(16).padStart(2, &#x27;0&#x27;)).join(&#x27;&#x27;);
+const uuid = () =&gt; crypto.randomUUID ? crypto.randomUUID()
+  : &#x27;10000000-1000-4000-8000-100000000000&#x27;.replace(/[018]/g, c =&gt; (c ^ crypto.getRandomValues(new Uint8Array(1))[0] &amp; 15 &gt;&gt; c / 4).toString(16));
+
+// Kunci rahasia per browser: hanya hash-nya yang disimpan di server untuk membuktikan pemilik foto
+let memKey = &#x27;&#x27;;
+const KEY = (() =&gt; {
+  try {
+    let k = localStorage.getItem(&#x27;kk:key&#x27;);
+    if (!k) { k = rand(32); localStorage.setItem(&#x27;kk:key&#x27;, k); }
+    return k;
+  } catch (e) { return memKey || (memKey = rand(32)); }
+})();
+let HASH = &#x27;&#x27;;
+const hashReady = crypto.subtle
+  ? crypto.subtle.digest(&#x27;SHA-256&#x27;, new TextEncoder().encode(KEY)).then(b =&gt; { HASH = [...new Uint8Array(b)].map(x =&gt; x.toString(16).padStart(2, &#x27;0&#x27;)).join(&#x27;&#x27;); })
+  : Promise.resolve();
+
+const urlOf = p =&gt; sb.storage.from(BUCKET).getPublicUrl(p.path).data.publicUrl;
+const isMine = p =&gt; !!HASH &amp;&amp; p.owner_hash === HASH;
+const toPhoto = r =&gt; ({ id: r.id, name: r.name, uploader: r.uploader, path: r.path, owner_hash: r.owner_hash, comments: [] });
+const filtered = () =&gt; {
+  const q = $(&#x27;searchInput&#x27;).value.trim().toLowerCase();
+  return photos.filter(p =&gt; (p.name + &#x27; &#x27; + p.uploader).toLowerCase().includes(q));
+};
 
 function toast(text) {
   $(&#x27;toast&#x27;).textContent = text;
@@ -727,39 +787,40 @@ function toast(text) {
   clearTimeout(timer);
   timer = setTimeout(() =&gt; $(&#x27;toast&#x27;).hidden = true, 2500);
 }
-
-// ---------- Penyimpanan (IndexedDB di perangkat ini) ----------
-function run(mode, fn) {
-  return new Promise((ok, no) =&gt; {
-    const t = db.transaction(&#x27;photos&#x27;, mode), r = fn(t.objectStore(&#x27;photos&#x27;));
-    t.oncomplete = () =&gt; ok(r.result);
-    t.onerror = t.onabort = () =&gt; no(t.error);
-  });
-}
-async function save(p) {
-  if (db) await run(&#x27;readwrite&#x27;, s =&gt; s.put(p));
-}
-
-// ---------- Galeri ----------
 function el(tag, text) {
   const e = document.createElement(tag);
   if (text) e.textContent = text;
   return e;
 }
+
+// ---------- Galeri ----------
 function render() {
-  const q = $(&#x27;searchInput&#x27;).value.trim().toLowerCase();
-  const list = photos.filter(p =&gt; (p.name + &#x27; &#x27; + p.uploader).toLowerCase().includes(q));
+  const list = filtered();
   $(&#x27;gallery&#x27;).replaceChildren(...list.map(p =&gt; {
     const card = el(&#x27;button&#x27;), img = el(&#x27;img&#x27;), info = el(&#x27;div&#x27;, p.name);
     card.className = &#x27;photo&#x27;;
-    img.src = p.data;
+    img.src = urlOf(p);
     img.alt = p.name;
+    img.loading = &#x27;lazy&#x27;;
+    img.decoding = &#x27;async&#x27;;
     info.append(el(&#x27;small&#x27;, p.uploader + &#x27; · 💬 &#x27; + p.comments.length));
     card.append(img, info);
     card.onclick = () =&gt; open(p);
     return card;
   }));
-  $(&#x27;status&#x27;).textContent = list.length ? list.length + &#x27; foto&#x27; : q ? &#x27;Foto tidak ditemukan.&#x27; : &#x27;Belum ada foto. Unggah yang pertama!&#x27;;
+  $(&#x27;status&#x27;).textContent = list.length ? list.length + &#x27; foto&#x27; : $(&#x27;searchInput&#x27;).value.trim() ? &#x27;Foto tidak ditemukan.&#x27; : &#x27;Belum ada foto. Unggah yang pertama!&#x27;;
+}
+async function load() {
+  $(&#x27;status&#x27;).textContent = &#x27;Memuat foto…&#x27;;
+  const [a, b] = await Promise.all([
+    sb.from(&#x27;photos&#x27;).select(&#x27;id,name,uploader,path,owner_hash,created_at&#x27;).order(&#x27;created_at&#x27;, { ascending: false }).limit(500),
+    sb.from(&#x27;photo_comments&#x27;).select(&#x27;id,photo_id,author,text,created_at&#x27;).order(&#x27;created_at&#x27;, { ascending: true }).limit(5000)
+  ]);
+  if (a.error) { $(&#x27;status&#x27;).textContent = &#x27;Foto gagal dimuat. Periksa koneksi lalu muat ulang halaman.&#x27;; return; }
+  photos = a.data.map(toPhoto);
+  const byId = new Map(photos.map(p =&gt; [p.id, p]));
+  (b.data || []).forEach(c =&gt; { const p = byId.get(c.photo_id); if (p) p.comments.push(c); });
+  render();
 }
 
 // ---------- Unggah ----------
@@ -772,20 +833,41 @@ function pick(f) {
 function shrink(f) {
   return new Promise((ok, no) =&gt; {
     const img = new Image(), url = URL.createObjectURL(f);
-    img.onload = () =&gt; {
-      const k = Math.min(1, 2560 / Math.max(img.width, img.height)), c = el(&#x27;canvas&#x27;);
-      c.width = img.width * k;
-      c.height = img.height * k;
-      const x = c.getContext(&#x27;2d&#x27;);
-      x.fillStyle = &#x27;#fff&#x27;;
-      x.fillRect(0, 0, c.width, c.height);
-      x.drawImage(img, 0, 0, c.width, c.height);
+    img.onload = async () =&gt; {
       URL.revokeObjectURL(url);
-      ok(c.toDataURL(&#x27;image/jpeg&#x27;, .92));
+      let max = 2560, quality = .9, blob;
+      for (let i = 0; i &lt; 6; i++) {
+        const k = Math.min(1, max / Math.max(img.width, img.height)), c = el(&#x27;canvas&#x27;);
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        const x = c.getContext(&#x27;2d&#x27;);
+        x.fillStyle = &#x27;#fff&#x27;;
+        x.fillRect(0, 0, c.width, c.height);
+        x.drawImage(img, 0, 0, c.width, c.height);
+        blob = await new Promise(r =&gt; c.toBlob(r, &#x27;image/jpeg&#x27;, quality));
+        if (blob &amp;&amp; blob.size &lt; 7.5 * 1024 * 1024) return ok(blob);
+        max = Math.round(max * .75);
+        quality = .8;
+      }
+      no(new Error(&#x27;too large&#x27;));
     };
-    img.onerror = no;
+    img.onerror = () =&gt; no(new Error(&#x27;decode&#x27;));
     img.src = url;
   });
+}
+async function uploadOne(f, name, uploader) {
+  await hashReady;
+  if (!HASH) throw new Error(&#x27;crypto&#x27;);
+  const blob = await shrink(f), path = uuid() + &#x27;.jpg&#x27;;
+  const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: &#x27;image/jpeg&#x27;, cacheControl: &#x27;31536000&#x27; });
+  if (up.error) throw up.error;
+  const row = { id: uuid(), name: (name.trim() || &#x27;Tanpa nama&#x27;).slice(0, 100), uploader: (uploader.trim() || &#x27;Anonim&#x27;).slice(0, 40), path, owner_hash: HASH };
+  const ins = await sb.from(&#x27;photos&#x27;).insert(row);
+  if (ins.error) {
+    await sb.storage.from(BUCKET).remove([path]).catch(() =&gt; {});
+    throw ins.error;
+  }
+  if (!photos.some(p =&gt; p.id === row.id)) photos.unshift(toPhoto(row));
 }
 $(&#x27;fileDrop&#x27;).onclick = () =&gt; $(&#x27;photo&#x27;).click();
 $(&#x27;photo&#x27;).onclick = e =&gt; e.stopPropagation();
@@ -801,23 +883,33 @@ $(&#x27;fileDrop&#x27;).ondrop = e =&gt; {
 $(&#x27;submitBtn&#x27;).onclick = async () =&gt; {
   if (!file) return toast(&#x27;Pilih foto dulu.&#x27;);
   $(&#x27;submitBtn&#x27;).disabled = true;
+  toast(&#x27;Mengunggah…&#x27;);
   try {
-    const p = {
-      id: Date.now() + &#x27;-&#x27; + Math.random().toString(36).slice(2, 7),
-      name: $(&#x27;name&#x27;).value.trim() || &#x27;Tanpa nama&#x27;,
-      uploader: $(&#x27;uploader&#x27;).value.trim() || &#x27;Anonim&#x27;,
-      data: await shrink(file),
-      comments: []
-    };
-    await save(p);
-    photos.unshift(p);
+    await uploadOne(file, $(&#x27;name&#x27;).value, $(&#x27;uploader&#x27;).value);
     file = null;
     $(&#x27;name&#x27;).value = $(&#x27;photo&#x27;).value = &#x27;&#x27;;
     $(&#x27;fileLabel&#x27;).textContent = &#x27;Klik untuk memilih foto atau seret ke sini&#x27;;
     render();
-    toast(&#x27;Foto berhasil diunggah.&#x27;);
-  } catch (e) { toast(&#x27;Gagal mengunggah foto.&#x27;); }
+    toast(&#x27;Foto berhasil diunggah dan bisa dilihat semua orang.&#x27;);
+  } catch (e) { toast(&#x27;Gagal mengunggah foto. Coba lagi.&#x27;); }
   $(&#x27;submitBtn&#x27;).disabled = false;
+};
+$(&#x27;quick&#x27;).onclick = () =&gt; $(&#x27;quickInput&#x27;).click();
+$(&#x27;quickInput&#x27;).onchange = async () =&gt; {
+  const files = [...$(&#x27;quickInput&#x27;).files];
+  let n = 0;
+  $(&#x27;quick&#x27;).disabled = true;
+  for (const f of files) {
+    toast(&#x27;Mengunggah &#x27; + (n + 1) + &#x27; dari &#x27; + files.length + &#x27;…&#x27;);
+    try {
+      await uploadOne(f, f.name.replace(/\.[^.]+$/, &#x27;&#x27;), $(&#x27;uploader&#x27;).value);
+      n++;
+      render();
+    } catch (e) {}
+  }
+  $(&#x27;quickInput&#x27;).value = &#x27;&#x27;;
+  $(&#x27;quick&#x27;).disabled = false;
+  if (files.length) toast(n + &#x27; dari &#x27; + files.length + &#x27; foto diunggah.&#x27;);
 };
 
 // ---------- Detail, edit, komentar ----------
@@ -831,10 +923,11 @@ function drawComments() {
 }
 function open(p) {
   current = p;
-  $(&#x27;modalImg&#x27;).src = p.data;
+  $(&#x27;modalImg&#x27;).src = urlOf(p);
   $(&#x27;modalImg&#x27;).alt = p.name;
   $(&#x27;editName&#x27;).value = p.name;
   $(&#x27;editUploader&#x27;).value = p.uploader;
+  $(&#x27;modalEdit&#x27;).hidden = !isMine(p);
   $(&#x27;commentText&#x27;).value = &#x27;&#x27;;
   $(&#x27;deletePhoto&#x27;).textContent = &#x27;Hapus Foto&#x27;;
   drawComments();
@@ -845,15 +938,13 @@ $(&#x27;modalClose&#x27;).onclick = close;
 $(&#x27;modal&#x27;).onclick = e =&gt; { if (e.target === $(&#x27;modal&#x27;)) close(); };
 function show(p) {
   current = p;
-  $(&#x27;vImg&#x27;).src = $(&#x27;vDown&#x27;).href = p.data;
+  $(&#x27;vImg&#x27;).src = $(&#x27;vDown&#x27;).href = urlOf(p);
   $(&#x27;vImg&#x27;).alt = p.name;
-  $(&#x27;vDown&#x27;).download = p.name + &#x27;.jpg&#x27;;
   $(&#x27;stage&#x27;).classList.remove(&#x27;big&#x27;);
   $(&#x27;vZoom&#x27;).textContent = &#x27;Perbesar&#x27;;
 }
 function move(n) {
-  const q = $(&#x27;searchInput&#x27;).value.trim().toLowerCase();
-  const list = photos.filter(p =&gt; (p.name + &#x27; &#x27; + p.uploader).toLowerCase().includes(q));
+  const list = filtered();
   if (list.length) show(list[(list.indexOf(current) + n + list.length) % list.length]);
 }
 function shut() {
@@ -866,6 +957,17 @@ $(&#x27;vPrev&#x27;).onclick = () =&gt; move(-1);
 $(&#x27;vNext&#x27;).onclick = () =&gt; move(1);
 $(&#x27;vClose&#x27;).onclick = shut;
 $(&#x27;vZoom&#x27;).onclick = $(&#x27;vImg&#x27;).onclick = () =&gt; $(&#x27;vZoom&#x27;).textContent = $(&#x27;stage&#x27;).classList.toggle(&#x27;big&#x27;) ? &#x27;Perkecil&#x27; : &#x27;Perbesar&#x27;;
+$(&#x27;vDown&#x27;).onclick = async e =&gt; {
+  e.preventDefault();
+  try {
+    const blob = await (await fetch(urlOf(current))).blob();
+    const a = el(&#x27;a&#x27;);
+    a.href = URL.createObjectURL(blob);
+    a.download = current.name + &#x27;.jpg&#x27;;
+    a.click();
+    setTimeout(() =&gt; URL.revokeObjectURL(a.href), 1000);
+  } catch (err) { window.open(urlOf(current), &#x27;_blank&#x27;); }
+};
 $(&#x27;vFull&#x27;).onclick = () =&gt; {
   if (document.fullscreenElement) return document.exitFullscreen();
   if (!$(&#x27;viewer&#x27;).requestFullscreen) return toast(&#x27;Layar penuh tidak didukung di perangkat ini.&#x27;);
@@ -878,48 +980,76 @@ addEventListener(&#x27;keydown&#x27;, e =&gt; {
   if (e.key === &#x27;ArrowRight&#x27;) move(1);
 });
 $(&#x27;saveEdit&#x27;).onclick = async () =&gt; {
-  current.name = $(&#x27;editName&#x27;).value.trim() || &#x27;Tanpa nama&#x27;;
-  current.uploader = $(&#x27;editUploader&#x27;).value.trim() || &#x27;Anonim&#x27;;
-  try { await save(current); render(); toast(&#x27;Perubahan disimpan.&#x27;); }
-  catch (e) { toast(&#x27;Gagal menyimpan.&#x27;); }
+  const name = $(&#x27;editName&#x27;).value.trim() || &#x27;Tanpa nama&#x27;, uploader = $(&#x27;editUploader&#x27;).value.trim() || &#x27;Anonim&#x27;;
+  const { data, error } = await sb.rpc(&#x27;update_photo&#x27;, { p_id: current.id, p_key: KEY, p_name: name, p_uploader: uploader });
+  if (error || !data) return toast(&#x27;Gagal menyimpan. Hanya pengunggah yang bisa mengubah foto.&#x27;);
+  current.name = name.slice(0, 100);
+  current.uploader = uploader.slice(0, 40);
+  render();
+  toast(&#x27;Perubahan disimpan.&#x27;);
 };
 $(&#x27;deletePhoto&#x27;).onclick = async () =&gt; {
   if ($(&#x27;deletePhoto&#x27;).textContent === &#x27;Hapus Foto&#x27;) return $(&#x27;deletePhoto&#x27;).textContent = &#x27;Yakin hapus?&#x27;;
-  try {
-    if (db) await run(&#x27;readwrite&#x27;, s =&gt; s.delete(current.id));
-    photos = photos.filter(p =&gt; p !== current);
-    close();
-    render();
-    toast(&#x27;Foto dihapus.&#x27;);
-  } catch (e) { toast(&#x27;Gagal menghapus.&#x27;); }
+  const target = current;
+  const { data, error } = await sb.rpc(&#x27;delete_photo&#x27;, { p_id: target.id, p_key: KEY });
+  if (error || !data) return toast(&#x27;Gagal menghapus. Hanya pengunggah yang bisa menghapus foto.&#x27;);
+  await sb.storage.from(BUCKET).remove([target.path]).catch(() =&gt; {});
+  photos = photos.filter(p =&gt; p !== target);
+  close();
+  render();
+  toast(&#x27;Foto dihapus.&#x27;);
 };
 $(&#x27;sendComment&#x27;).onclick = async () =&gt; {
   const text = $(&#x27;commentText&#x27;).value.trim();
   if (!text) return toast(&#x27;Komentar masih kosong.&#x27;);
-  current.comments.push({ author: $(&#x27;commentAuthor&#x27;).value.trim() || &#x27;Anonim&#x27;, text });
-  try { await save(current); $(&#x27;commentText&#x27;).value = &#x27;&#x27;; drawComments(); render(); }
-  catch (e) { current.comments.pop(); toast(&#x27;Komentar gagal disimpan.&#x27;); }
-};
-$(&#x27;quick&#x27;).onclick = () =&gt; $(&#x27;quickInput&#x27;).click();
-$(&#x27;quickInput&#x27;).onchange = async () =&gt; {
-  const files = [...$(&#x27;quickInput&#x27;).files];
-  let n = 0;
-  $(&#x27;quick&#x27;).disabled = true;
-  for (const f of files) {
-    try {
-      const p = { id: Date.now() + &#x27;-&#x27; + Math.random().toString(36).slice(2, 7), name: f.name.replace(/\.[^.]+$/, &#x27;&#x27;), uploader: $(&#x27;uploader&#x27;).value.trim() || &#x27;Anonim&#x27;, data: await shrink(f), comments: [] };
-      await save(p);
-      photos.unshift(p);
-      n++;
-    } catch (e) {}
-  }
-  $(&#x27;quickInput&#x27;).value = &#x27;&#x27;;
-  $(&#x27;quick&#x27;).disabled = false;
+  const target = current;
+  $(&#x27;sendComment&#x27;).disabled = true;
+  const { data, error } = await sb.from(&#x27;photo_comments&#x27;)
+    .insert({ photo_id: target.id, author: ($(&#x27;commentAuthor&#x27;).value.trim() || &#x27;Anonim&#x27;).slice(0, 40), text: text.slice(0, 500) })
+    .select(&#x27;id,photo_id,author,text,created_at&#x27;).single();
+  $(&#x27;sendComment&#x27;).disabled = false;
+  if (error) return toast(&#x27;Komentar gagal dikirim.&#x27;);
+  if (!target.comments.some(c =&gt; c.id === data.id)) target.comments.push(data);
+  $(&#x27;commentText&#x27;).value = &#x27;&#x27;;
+  if (current === target) drawComments();
   render();
-  if (files.length) toast(n + &#x27; dari &#x27; + files.length + &#x27; foto diunggah.&#x27;);
 };
 $(&#x27;searchInput&#x27;).oninput = render;
 $(&#x27;clearSearch&#x27;).onclick = () =&gt; { $(&#x27;searchInput&#x27;).value = &#x27;&#x27;; render(); };
+
+// ---------- Sinkron langsung antar pengguna ----------
+sb.channel(&#x27;galeri&#x27;)
+  .on(&#x27;postgres_changes&#x27;, { event: &#x27;INSERT&#x27;, schema: &#x27;public&#x27;, table: &#x27;photos&#x27; }, ({ new: r }) =&gt; {
+    if (photos.some(p =&gt; p.id === r.id)) return;
+    photos.unshift(toPhoto(r));
+    render();
+  })
+  .on(&#x27;postgres_changes&#x27;, { event: &#x27;UPDATE&#x27;, schema: &#x27;public&#x27;, table: &#x27;photos&#x27; }, ({ new: r }) =&gt; {
+    const p = photos.find(x =&gt; x.id === r.id);
+    if (!p) return;
+    p.name = r.name;
+    p.uploader = r.uploader;
+    render();
+  })
+  .on(&#x27;postgres_changes&#x27;, { event: &#x27;DELETE&#x27;, schema: &#x27;public&#x27;, table: &#x27;photos&#x27; }, ({ old }) =&gt; {
+    const p = photos.find(x =&gt; x.id === old.id);
+    if (!p) return;
+    photos = photos.filter(x =&gt; x !== p);
+    if (current === p) {
+      $(&#x27;viewer&#x27;).hidden = true;
+      close();
+      toast(&#x27;Foto ini sudah dihapus pengunggahnya.&#x27;);
+    }
+    render();
+  })
+  .on(&#x27;postgres_changes&#x27;, { event: &#x27;INSERT&#x27;, schema: &#x27;public&#x27;, table: &#x27;photo_comments&#x27; }, ({ new: c }) =&gt; {
+    const p = photos.find(x =&gt; x.id === c.photo_id);
+    if (!p || p.comments.some(x =&gt; x.id === c.id)) return;
+    p.comments.push(c);
+    render();
+    if (current === p &amp;&amp; !$(&#x27;modal&#x27;).hidden) drawComments();
+  })
+  .subscribe();
 
 // ---------- Parallax &amp; animasi muncul ----------
 if (!matchMedia(&#x27;(prefers-reduced-motion: reduce)&#x27;).matches) {
@@ -932,15 +1062,10 @@ document.querySelectorAll(&#x27;.reveal&#x27;).forEach(n =&gt; watcher.observe(n
 
 // ---------- Mulai ----------
 try {
-  const req = indexedDB.open(&#x27;galeri-publik&#x27;, 1);
-  req.onupgradeneeded = () =&gt; req.result.createObjectStore(&#x27;photos&#x27;, { keyPath: &#x27;id&#x27; });
-  req.onsuccess = async () =&gt; {
-    db = req.result;
-    photos = (await run(&#x27;readonly&#x27;, s =&gt; s.getAll())).reverse();
-    render();
-  };
-  req.onerror = () =&gt; { render(); toast(&#x27;Penyimpanan tidak tersedia, foto hilang saat ditutup.&#x27;); };
-} catch (e) { render(); }
+  const nama = localStorage.getItem(&#x27;kk:masuk&#x27;);
+  if (nama) $(&#x27;uploader&#x27;).value = $(&#x27;commentAuthor&#x27;).value = nama;
+} catch (e) {}
+hashReady.then(load);
 try {
   const induk = parent.document.documentElement;
   const ikut = () =&gt; document.documentElement.dataset.mode = induk.dataset.mode || &#x27;dark&#x27;;
